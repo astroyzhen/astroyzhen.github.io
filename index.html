@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Yufei Zhen</title>
   <meta name="description" content="Yufei's interim (mostly) academic personal website.">
+  <!-- Tints the phone browser's own bars with the sky colour. -->
+  <meta name="theme-color" content="#b2bdcb">
+  <!-- Start downloading the background straight away. -->
+  <link rel="preload" as="image" href="background-meadow-web.jpeg">
 
   <style>
     /* Klein Slabserif by Manfred Klein, the typeface of the "Divergent" title.
@@ -36,10 +40,16 @@
       /* How far down the window the treetops sit. Everything above is sky. */
       --treeline: calc(82 * var(--vh));
 
+      /* How far the meadow layer extends above and below the window. Phone
+         browsers can show the page behind their own bars, outside the window
+         proper, and this keeps the photo there instead of a blank strip. */
+      --bleed: calc(20 * var(--vh));
+
       /* Rendered height of the meadow photo: tall enough to fill the window
-         whatever its shape. Only the height is set, so the width follows and
-         the photo is cropped at the edges, never stretched. */
-      --photo-h: max(82vw, 140 * var(--vh));
+         and the bleed whatever the window's shape. Only the height is set, so
+         the width follows and the photo is cropped at the edges, never
+         stretched. */
+      --photo-h: max(82vw, 160 * var(--vh));
     }
 
     @supports (height: 1svh) {
@@ -59,8 +69,8 @@
       flex-direction: column;
       align-items: center;
       padding: 0 clamp(1.5rem, 6vw, 4rem) calc(22 * var(--vh));
-      /* Shown while the photo loads: roughly the colour of the blurred sky. */
-      background: #a9adb5;
+      /* Shown while the photo loads: the average colour of the sky. */
+      background: #b2bdcb;
       color: var(--ink);
       font-family: "Klein Slabserif", Rockwell, Georgia, serif;
       font-weight: 400;
@@ -83,20 +93,21 @@
     /* The gap below the text never shrinks past the tallest treetops, so when
        the window is too short to centre the text it moves up and stays in the
        sky instead of running over the trees. */
-    body::after { min-height: calc(6 * var(--vh)); }
+    body::after { min-height: calc(7 * var(--vh)); }
 
     /* The meadow. In the photo the treetops are 64% of the way down, so it is
-       shifted to land them on --treeline. The layer overshoots the window by
-       2rem so the blur doesn't fade out at the edges. */
+       shifted to land them on --treeline. The layer overshoots the window on
+       every side so the blur doesn't fade out at the edges. The file is a
+       smaller copy of background-meadow.jpeg, which loads much faster. */
     html::before {
       content: "";
       position: fixed;
-      inset: -2rem;
+      inset: calc(-1 * var(--bleed)) -2rem;
       z-index: -1;
-      background-image: url("background-meadow.jpeg");
+      background-image: url("background-meadow-web.jpeg");
       background-repeat: no-repeat;
       background-size: auto var(--photo-h);
-      background-position: center calc(2rem + var(--treeline) - 0.64 * var(--photo-h));
+      background-position: center calc(var(--bleed) + var(--treeline) - 0.64 * var(--photo-h));
       filter: blur(5px);
     }
 
@@ -140,15 +151,16 @@
 
     /* The photo behind the "Yufei" link. It stays hidden until the link is
        clicked. On small screens there is no room beside the text, so it
-       appears centred over the page instead. */
+       appears just below the text, lined up with its left edge. It is laid
+       over the page rather than inserted into it, so the text doesn't move.
+       The bottom padding leaves a little room under it when scrolled to. */
     .portrait {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      margin: auto;
-      width: min(16rem, 70vw);
+      position: absolute;
+      top: calc(100% + 1.5rem);
+      left: 0;
+      width: min(13rem, 60vw);
       height: auto;
-      box-shadow: 0 1rem 3rem -0.5rem rgba(20, 22, 28, 0.6);
+      padding-bottom: 1.5rem;
       cursor: pointer;
       animation: fade 0.3s ease-out both;
     }
@@ -167,11 +179,9 @@
       }
 
       .portrait {
-        position: absolute;
         inset: 0.25em calc(100% + 1.75rem) auto auto;
-        margin: 0;
         width: var(--portrait-w);
-        box-shadow: none;
+        padding-bottom: 0;
       }
     }
 
@@ -201,7 +211,7 @@
 
     <p>She is currently working <em>very, very</em> hard to turn in Ph.D. applications and will finish furnishing this site <strong>by the end of the year</strong>. Assuming that you most likely came from her CV, this place is meant to be a curation that showcases more about her beyond just the docs, such as <a href="https://tc-stars-612.netlify.app/" target="_blank" rel="noopener">fun research project</a>s and side quests.</p>
 
-    <p>Thanks for your patience, do come back (or <a href="https://forms.gle/8nsn76Xea7Mw2m9g9" target="_blank" rel="noopener">sign up</a> for notification when this site is fully fleshed out)!</p>
+    <p>Thanks for your patience, do come back (or <a href="https://forms.gle/8nsn76Xea7Mw2m9g9" target="_blank" rel="noopener">sign up</a> for a notification once this site is fully fleshed out)!</p>
 
     <p>Chicago, IL &mdash; December 2026</p>
   </main>
@@ -216,6 +226,12 @@
     const showPhoto = (show) => {
       photo.hidden = !show;
       link.setAttribute("aria-expanded", String(show));
+      // On a phone the photo can land below the bottom of the screen, so
+      // scroll just far enough to bring it into view.
+      if (show) {
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        photo.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+      }
     };
 
     link.setAttribute("aria-controls", "photo");
