@@ -1,6 +1,237 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yufei Zhen</title>
+  <meta name="description" content="Yufei's interim (mostly) academic personal website.">
+
+  <style>
+    /* Klein Slabserif by Manfred Klein, the typeface of the "Divergent" title.
+       The files live in the fonts folder. It has no italic of its own, so the
+       browser slants the regular letters for italic text. */
+    @font-face {
+      font-family: "Klein Slabserif";
+      src: url("fonts/KleinSlabserif-Light.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Klein Slabserif";
+      src: url("fonts/KleinSlabserif-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #1f2226;
+      --link: #2f5a41;
+      --link-hover: #8a3d12;
+
+      /* Window height. "svh" ignores a phone's sliding toolbars, so the
+         background doesn't jump while scrolling. */
+      --vh: 1vh;
+
+      /* How far down the window the treetops sit. Everything above is sky. */
+      --treeline: calc(82 * var(--vh));
+
+      /* Rendered height of the meadow photo: tall enough to fill the window
+         whatever its shape. Only the height is set, so the width follows and
+         the photo is cropped at the edges, never stretched. */
+      --photo-h: max(82vw, 140 * var(--vh));
+    }
+
+    @supports (height: 1svh) {
+      :root { --vh: 1svh; }
+    }
+
+    * { box-sizing: border-box; }
+
+    /* The page is a column: a flexible gap, the text, another flexible gap.
+       The bottom padding sets aside the strip where the trees and meadow are,
+       and the two gaps share the spare height above it equally, which centres
+       the text in the sky rather than in the whole window. */
+    body {
+      margin: 0;
+      min-height: calc(100 * var(--vh));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 clamp(1.5rem, 6vw, 4rem) calc(22 * var(--vh));
+      /* Shown while the photo loads: roughly the colour of the blurred sky. */
+      background: #a9adb5;
+      color: var(--ink);
+      font-family: "Klein Slabserif", Rockwell, Georgia, serif;
+      font-weight: 400;
+      /* Shrinks a little on short windows so the text still fits in the sky. */
+      font-size: clamp(1.1rem, min(1.05rem + 0.55vw, 3 * var(--vh)), 1.4rem);
+      line-height: 1.2;
+      /* A soft light halo, for where the clouds turn grey. */
+      text-shadow: 0 0 0.5em rgba(255, 255, 255, 0.5);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      flex: 1 1 0px;
+      min-height: 2rem;
+    }
+
+    /* The gap below the text never shrinks past the tallest treetops, so when
+       the window is too short to centre the text it moves up and stays in the
+       sky instead of running over the trees. */
+    body::after { min-height: calc(6 * var(--vh)); }
+
+    /* The meadow. In the photo the treetops are 64% of the way down, so it is
+       shifted to land them on --treeline. The layer overshoots the window by
+       2rem so the blur doesn't fade out at the edges. */
+    html::before {
+      content: "";
+      position: fixed;
+      inset: -2rem;
+      z-index: -1;
+      background-image: url("background-meadow.jpeg");
+      background-repeat: no-repeat;
+      background-size: auto var(--photo-h);
+      background-position: center calc(2rem + var(--treeline) - 0.64 * var(--photo-h));
+      filter: blur(5px);
+    }
+
+    main {
+      position: relative;
+      flex: none;
+      width: 100%;
+      max-width: 40rem;
+      animation: arrive 0.9s ease-out both;
+    }
+
+    h1,
+    p {
+      margin: 0 0 0.9em;
+      font: inherit;
+    }
+
+    /* The sign-off: twice the usual paragraph gap above it. */
+    p:last-child { margin: 1.8em 0 0; }
+
+    strong { font-weight: 700; }
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+      transition: color 0.2s ease;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--link-hover);
+    }
+
+    a:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    /* The photo behind the "Yufei" link. It stays hidden until the link is
+       clicked. On small screens there is no room beside the text, so it
+       appears centred over the page instead. */
+    .portrait {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      margin: auto;
+      width: min(16rem, 70vw);
+      height: auto;
+      box-shadow: 0 1rem 3rem -0.5rem rgba(20, 22, 28, 0.6);
+      cursor: pointer;
+      animation: fade 0.3s ease-out both;
+    }
+
+    .portrait[hidden] { display: none; }
+
+    /* Wide screens: the photo sits just left of the text, top edges level.
+       The side padding reserves room for it on both sides, so the text stays
+       centred and doesn't move when the photo appears. */
+    @media (min-width: 56rem) {
+      :root { --portrait-w: clamp(9rem, 16vw, 15rem); }
+
+      body {
+        padding-left: calc(var(--portrait-w) + 3rem);
+        padding-right: calc(var(--portrait-w) + 3rem);
+      }
+
+      .portrait {
+        position: absolute;
+        inset: 0.25em calc(100% + 1.75rem) auto auto;
+        margin: 0;
+        width: var(--portrait-w);
+        box-shadow: none;
+      }
+    }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(0.75rem); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    @keyframes fade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      main, .portrait { animation: none; }
+      a { transition: none; }
+    }
+  </style>
+</head>
 <body>
-  <h1>Welcome(:</h1>
+  <main>
+    <img id="photo" class="portrait" src="yufei-hawaii.jpeg" alt="Yufei on a beach in Hawaii" width="1653" height="1654" loading="lazy" hidden>
+
+    <h1>Hi fellow earthling!</h1>
+
+    <p>You have reached <a id="photo-link" href="yufei-hawaii.jpeg">Yufei</a>&rsquo;s interim (mostly) academic personal website.</p>
+
+    <p>She is currently working <em>very, very</em> hard to turn in Ph.D. applications and will finish furnishing this site <strong>by the end of the year</strong>. Assuming that you most likely came from her CV, this place is meant to be a curation that showcases more about her beyond just the docs, such as <a href="https://tc-stars-612.netlify.app/" target="_blank" rel="noopener">fun research project</a>s and side quests.</p>
+
+    <p>Thanks for your patience, do come back (or <a href="https://forms.gle/8nsn76Xea7Mw2m9g9" target="_blank" rel="noopener">sign up</a> for notification when this site is fully fleshed out)!</p>
+
+    <p>Chicago, IL &mdash; December 2026</p>
+  </main>
+
+  <script>
+    // Clicking "Yufei" shows or hides the photo on the page instead of opening
+    // the full-size file. Clicking the photo or pressing Esc also hides it.
+    // Without this script the link still works and simply opens the image.
+    const link = document.getElementById("photo-link");
+    const photo = document.getElementById("photo");
+
+    const showPhoto = (show) => {
+      photo.hidden = !show;
+      link.setAttribute("aria-expanded", String(show));
+    };
+
+    link.setAttribute("aria-controls", "photo");
+    link.setAttribute("aria-expanded", "false");
+
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showPhoto(photo.hidden);
+    });
+    photo.addEventListener("click", () => showPhoto(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") showPhoto(false);
+    });
+    // Start fetching the photo as soon as the pointer reaches the link.
+    link.addEventListener("pointerenter", () => { new Image().src = link.href; }, { once: true });
+  </script>
 </body>
 </html>
