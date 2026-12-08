@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Yufei Zhen</title>
   <meta name="description" content="Yufei's interim (mostly) academic personal website.">
-  <!-- Tints the phone browser's own bars with the sky colour. -->
-  <meta name="theme-color" content="#b2bdcb">
+  <!-- Tints the browser's own bars with the sky colour (older iPhones, Android). -->
+  <meta name="theme-color" content="#b4c3d6">
   <!-- Start downloading the background straight away. -->
   <link rel="preload" as="image" href="background-meadow-web.jpeg">
 
@@ -33,6 +33,11 @@
       --link: #2f5a41;
       --link-hover: #8a3d12;
 
+      /* The photo's colour where it meets the top and the bottom of a phone
+         screen: sky above, meadow below. */
+      --sky-edge: #b4c3d6;
+      --meadow-edge: #685b3c;
+
       /* Window height. "svh" ignores a phone's sliding toolbars, so the
          background doesn't jump while scrolling. */
       --vh: 1vh;
@@ -40,16 +45,10 @@
       /* How far down the window the treetops sit. Everything above is sky. */
       --treeline: calc(82 * var(--vh));
 
-      /* How far the meadow layer extends above and below the window. Phone
-         browsers can show the page behind their own bars, outside the window
-         proper, and this keeps the photo there instead of a blank strip. */
-      --bleed: calc(20 * var(--vh));
-
       /* Rendered height of the meadow photo: tall enough to fill the window
-         and the bleed whatever the window's shape. Only the height is set, so
-         the width follows and the photo is cropped at the edges, never
-         stretched. */
-      --photo-h: max(82vw, 160 * var(--vh));
+         whatever its shape. Only the height is set, so the width follows and
+         the photo is cropped at the edges, never stretched. */
+      --photo-h: max(82vw, 140 * var(--vh));
     }
 
     @supports (height: 1svh) {
@@ -69,8 +68,8 @@
       flex-direction: column;
       align-items: center;
       padding: 0 clamp(1.5rem, 6vw, 4rem) calc(22 * var(--vh));
-      /* Shown while the photo loads: the average colour of the sky. */
-      background: #b2bdcb;
+      /* Shown while the photo loads. */
+      background: var(--sky-edge);
       color: var(--ink);
       font-family: "Klein Slabserif", Rockwell, Georgia, serif;
       font-weight: 400;
@@ -93,22 +92,49 @@
     /* The gap below the text never shrinks past the tallest treetops, so when
        the window is too short to centre the text it moves up and stays in the
        sky instead of running over the trees. */
-    body::after { min-height: calc(7 * var(--vh)); }
+    body::after { min-height: calc(6 * var(--vh)); }
 
     /* The meadow. In the photo the treetops are 64% of the way down, so it is
-       shifted to land them on --treeline. The layer overshoots the window on
-       every side so the blur doesn't fade out at the edges. The file is a
-       smaller copy of background-meadow.jpeg, which loads much faster. */
+       shifted to land them on --treeline. The layer overshoots the window by
+       2rem so the blur doesn't fade out at the edges. The file is a smaller
+       copy of background-meadow.jpeg, which loads much faster. */
     html::before {
       content: "";
       position: fixed;
-      inset: calc(-1 * var(--bleed)) -2rem;
+      inset: -2rem;
       z-index: -1;
       background-image: url("background-meadow-web.jpeg");
       background-repeat: no-repeat;
       background-size: auto var(--photo-h);
-      background-position: center calc(var(--bleed) + var(--treeline) - 0.64 * var(--photo-h));
+      background-position: center calc(2rem + var(--treeline) - 0.64 * var(--photo-h));
       filter: blur(5px);
+    }
+
+    /* iPhone Safari can't show a photo behind its status bar and toolbar, only
+       one flat colour for each. It takes that colour from a strip fixed to
+       the matching edge of the page, so these two strips give it the sky
+       colour for the top and the meadow colour for the bottom. Each strip
+       fades out towards the middle of the page so it blends into the photo. */
+    .edge {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 20px;
+      pointer-events: none;
+    }
+
+    .edge-top {
+      top: 0;
+      background-color: var(--sky-edge);
+      -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+      mask-image: linear-gradient(to bottom, #000, transparent);
+    }
+
+    .edge-bottom {
+      bottom: 0;
+      background-color: var(--meadow-edge);
+      -webkit-mask-image: linear-gradient(to top, #000, transparent);
+      mask-image: linear-gradient(to top, #000, transparent);
     }
 
     main {
@@ -202,6 +228,9 @@
   </style>
 </head>
 <body>
+  <div class="edge edge-top" aria-hidden="true"></div>
+  <div class="edge edge-bottom" aria-hidden="true"></div>
+
   <main>
     <img id="photo" class="portrait" src="yufei-hawaii.jpeg" alt="Yufei on a beach in Hawaii" width="1653" height="1654" loading="lazy" hidden>
 
